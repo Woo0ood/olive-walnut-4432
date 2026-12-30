@@ -37,7 +37,9 @@ pnpm athena-plugin test plugins/<author>/<name>
 ```
 
 It copies the folder, installs what `pnpm-lock.yaml` names, starts the plugin and runs every
-`*.test.ts`. No test asks a real service or has a real key: the test answers in its place.
+`*.test.ts`. No test asks a real service or has a real key: the test answers in its place. Write no
+`await` before a `test(…)` at the top of a file: the file then never ends, and fails after five
+minutes without saying why.
 
 To try the plugin in Athena, pack it and install the file with **Settings → Plugins → Install
 from File…**:
