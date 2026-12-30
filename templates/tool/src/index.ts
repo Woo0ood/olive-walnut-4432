@@ -28,8 +28,13 @@ export const plugin: AthenaPlugin = {
         throw new Error(
           "The API key was not accepted. It can be changed in the plugin's settings.",
         );
+      if (response.status === 404) throw new Error("The dictionary does not have this word.");
       if (!response.ok) throw new Error(`The dictionary answered with status ${response.status}.`);
-      const { meaning } = (await response.json()) as { meaning: string };
+      const { meaning }: { meaning: string } = await response.json().catch(() => {
+        signal.throwIfAborted();
+        // Without the error itself, which repeats what was answered.
+        throw new Error("The dictionary's answer could not be read.");
+      });
       return { text: meaning };
     });
   },

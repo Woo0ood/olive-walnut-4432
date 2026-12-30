@@ -19,8 +19,8 @@
       "sendTo": "https://api.example.com",
       "label": { "en": "API key", "zh_CN": "API 密钥" },
       "description": {
-        "en": "Kept on this Mac and sent only to Example.",
-        "zh_CN": "保存在这台 Mac 上，只发给 Example。"
+        "en": "Kept by Athena and sent only to Example.",
+        "zh_CN": "由 Athena 保存，只发给 Example。"
       }
     }
   },

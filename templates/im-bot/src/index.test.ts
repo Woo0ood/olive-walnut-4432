@@ -13,16 +13,24 @@ async function platform(t: TestContext) {
   const updates: Array<{ id: number }> = [];
   const requests: Array<{ call: string; body: any }> = [];
   const waiting = new Set<() => void>();
-  const state = { status: 200 };
+  const state = { status: 200, polls: 0 };
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const body = Buffer.concat(chunks).toString();
     const url = new URL(req.url!, "http://localhost");
     const answer = (status: number, value: unknown) => {
-      res.writeHead(status, { "content-type": "application/json" });
+      res.writeHead(status, {
+        "content-type": "application/json",
+        ...(status === 302 && { location: "/elsewhere" }),
+      });
       res.end(JSON.stringify(value));
     };
+    if (url.pathname === "/v1/updates") state.polls += 1;
+    if (url.pathname === "/elsewhere") {
+      requests.push({ call: `${req.method} ${url.pathname}`, body });
+      return answer(200, { id: "bot-1", name: "Athena", username: "athena" });
+    }
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, {});
     if (state.status !== 200) return answer(state.status, {});
     if (url.pathname === "/v1/me")
@@ -56,6 +64,8 @@ async function platform(t: TestContext) {
   return {
     base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     requests,
+    /** How often it was asked for what is new. */
+    polls: () => state.polls,
     happens(update: Record<string, unknown>) {
       updates.push({ id: updates.length + 1, ...update });
       wake();
@@ -94,7 +104,7 @@ async function bot(t: TestContext, { base }: { base: string }, more: Partial<Cha
 
 async function until(check: () => boolean) {
   for (let n = 0; !check(); n += 1) {
-    if (n > 300) throw new Error("it did not happen");
+    if (n > 500) throw new Error("it did not happen");
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
@@ -125,6 +135,10 @@ test("the token is checked, and says which bot it is", async (t) => {
   await assert.rejects(inspect("another"), { code: "token_rejected" });
   chat.answers(503);
   await assert.rejects(inspect(TOKEN), { code: "platform_unreachable" });
+  // It leads to an address that would answer. The token does not go there.
+  chat.answers(302);
+  await assert.rejects(inspect(TOKEN), { code: "platform_unreachable" });
+  assert.deepEqual(chat.requests, []);
 });
 
 test("what people write reaches Athena, with who wrote it and where", async (t) => {
@@ -133,7 +147,10 @@ test("what people write reaches Athena, with who wrote it and where", async (t) 
   runtime.start();
   chat.happens(
     words("look", {
-      files: [{ id: "f1", name: "a.png", type: "image/png", size: 9 }],
+      files: [
+        { id: "f1", name: "a.png", type: "image/png", size: 9 },
+        { id: "f2", name: "b.ogg", type: "audio/ogg", size: 7, voice: true },
+      ],
     }),
   );
   chat.happens(
@@ -150,7 +167,11 @@ test("what people write reaches Athena, with who wrote it and where", async (t) 
     userId: "42",
     chatId: "c42",
     text: "look",
-    files: [{ name: "a.png", mediaType: "image/png", size: 9 }],
+    files: [
+      { name: "a.png", mediaType: "image/png", size: 9 },
+      // Athena puts this one into words.
+      { name: "b.ogg", mediaType: "audio/ogg", size: 7, voice: true },
+    ],
   });
   assert.ok(first?.kind === "message");
   assert.equal(Buffer.from(await first.files[0]!.download()).toString(), "a picture");
@@ -181,6 +202,26 @@ test("it goes on where it stopped, also when one message fails", async (t) => {
   await until(() => cursors.length === 2);
   assert.deepEqual(heard, ["two", "three"]);
   assert.deepEqual(cursors, ["2", "3"]);
+});
+
+test("a lost connection comes back, and is not asked for all the time", async (t) => {
+  const chat = await platform(t);
+  const { runtime, events, reports } = await bot(t, chat);
+  runtime.start();
+  chat.happens(words("hello"));
+  await until(() => events.length === 1);
+  chat.answers(503);
+  await until(() => reports.at(-1)?.status === "connecting");
+  const polls = chat.polls();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(chat.polls(), polls, "it waits before it asks again");
+  chat.answers(200);
+  chat.happens(words("still there?"));
+  await until(() => events.length === 2);
+  assert.deepEqual(
+    reports.map(({ status }) => status),
+    ["connecting", "running", "connecting", "running"],
+  );
 });
 
 test("Athena's words, questions and files are sent to the chat", async (t) => {

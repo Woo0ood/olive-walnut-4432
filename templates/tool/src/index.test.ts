@@ -9,7 +9,8 @@ const KEY = "test-key-Fx9Qr7Lm2Vz";
 async function run(
   name: string,
   input: Record<string, unknown>,
-  answer: (request: Request) => Response,
+  answer: (request: Request) => Response | Promise<Response>,
+  signal = new AbortController().signal,
 ) {
   const { api, tools, account } = createTestApi({
     manifest: plugin.manifest,
@@ -19,7 +20,7 @@ async function run(
   await plugin.activate(api);
   return tools.get(name)!(input, {
     account,
-    signal: new AbortController().signal,
+    signal,
     language: "en",
   });
 }
@@ -39,7 +40,41 @@ test("a failure is thrown, in words the model can pass on", async () => {
     /API key/,
   );
   await assert.rejects(
+    run("look_up_word", { word: "tied" }, () => new Response("", { status: 404 })),
+    /does not have this word/,
+  );
+  await assert.rejects(
     run("look_up_word", { word: "tide" }, () => new Response("", { status: 503 })),
     /503/,
   );
+});
+
+test("an answer that cannot be read is not repeated in the error", async () => {
+  await assert.rejects(
+    run("look_up_word", { word: "tide" }, () => new Response("a-private-thing")),
+    (error: Error) => {
+      assert.equal(error.message, "The dictionary's answer could not be read.");
+      assert.equal(error.cause, undefined);
+      return true;
+    },
+  );
+});
+
+test("the request ends when the person stops", { timeout: 5_000 }, async () => {
+  const asked = Promise.withResolvers<AbortSignal>();
+  const stop = new AbortController();
+  const answer = ({ signal }: Request) => {
+    asked.resolve(signal);
+    return new Promise<Response>((_, reject) =>
+      signal.addEventListener("abort", () => reject(signal.reason)),
+    );
+  };
+  const stopped = assert.rejects(
+    run("look_up_word", { word: "tide" }, answer, stop.signal),
+    /^Error: enough$/,
+  );
+  const signal = await asked.promise;
+  stop.abort(new Error("enough"));
+  await stopped;
+  assert.ok(signal.aborted);
 });

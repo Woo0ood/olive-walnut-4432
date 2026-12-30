@@ -12,7 +12,7 @@
 2. **id。** 在 `athena-plugin.json` 里改成 `community.<作者>.<名字>`，和两层文件夹的名字一致。想好再定，以后不能改：用户保存的内容都记在它名下。
 3. **名称。** 改 `meta.name`、`meta.summary` 和 `meta.category`。
 4. **插件做的事：**
-   - 地址，有两处：清单里的 `settings.apiKey.sendTo`，要和 `src/provider.ts` 里 `address` 的域名一致。
+   - 地址，有三处：`src/provider.ts` 里的 `address`；清单里的 `settings.apiKey.sendTo`，只写到域名，要和它一致；`src/provider.test.ts` 里检查的地址。
    - 提供方的 id `example`：在 `contributes.providers`、`src/provider.ts` 和测试里都有。它的 `name` 也要改。
    - `src/provider.ts`：服务商接受什么（`rules`），它在 models.dev 里的名字（`modelsDev`），以及用来检查 Key 的请求。
    - 服务商有自己的 AI SDK 包时，用它代替 `@ai-sdk/openai-compatible`。
@@ -55,5 +55,7 @@ pnpm add --ignore-workspace --save-exact <包名>
 ```
 
 `package.json` 和 `pnpm-lock.yaml` 会一起改动，要一起保留。版本号必须写死，在 npm 上发布不到一天的版本装不上。如果 pnpm 为了这样的版本在文件夹里写了 `pnpm-workspace.yaml`，删掉它，换一个早一点的版本。
+
+依赖自带的安装脚本在这里从来不会运行。pnpm 最后报 "Ignored build scripts" 并建议运行 `pnpm approve-builds` 时，依赖其实已经加好了，不用理会，也不要批准任何脚本。
 
 依赖自己没带许可证文件时，要在 `licenses/<包名>.txt` 里补一份，打包时会提醒。现有的那份是给 `@ai-sdk/provider-utils` 的，AI SDK 的包都会用到它，请留着。

@@ -17,8 +17,8 @@ This guide is for you, the author. Delete `GUIDE.md` and `GUIDE.zh_CN.md` from y
    folders. Choose well, it can never change: what people save is kept under it.
 3. **What it is called:** `meta.name`, `meta.summary` and `meta.category`.
 4. **What the plugin does:**
-   - The address, in two places: `settings.apiKey.sendTo` in the manifest is the origin of
-     `address` in `src/provider.ts`.
+   - The address, in three places: `address` in `src/provider.ts`, its origin as
+     `settings.apiKey.sendTo` in the manifest, and what `src/provider.test.ts` expects.
    - The provider's id, `example`: in `contributes.providers`, in `src/provider.ts` and in the test.
      Its `name` too.
    - `src/provider.ts`: the `rules` for what the vendor accepts, the vendor's key in models.dev
@@ -72,6 +72,9 @@ pnpm add --ignore-workspace --save-exact <package>
 Keep `package.json` and `pnpm-lock.yaml` together: both change. Versions are exact, and one that
 is less than a day old on npm is refused. When pnpm wrote a `pnpm-workspace.yaml` into the folder
 for such a version, delete it and take an older one.
+
+Scripts that a package brings for its install never run here. When pnpm ends with "Ignored build
+scripts" and suggests `pnpm approve-builds`, the package is added all the same: approve nothing.
 
 A package without a license file needs one in `licenses/<package>.txt`; packing says so. The one
 that is there is for `@ai-sdk/provider-utils`, which every AI SDK package uses: keep it.

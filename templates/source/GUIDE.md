@@ -71,4 +71,7 @@ Keep `package.json` and `pnpm-lock.yaml` together: both change. Versions are exa
 is less than a day old on npm is refused. When pnpm wrote a `pnpm-workspace.yaml` into the folder
 for such a version, delete it and take an older one.
 
+Scripts that a package brings for its install never run here. When pnpm ends with "Ignored build
+scripts" and suggests `pnpm approve-builds`, the package is added all the same: approve nothing.
+
 A package without a license file needs one in `licenses/<package>.txt`; packing says so.

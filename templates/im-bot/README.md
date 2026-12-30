@@ -14,4 +14,4 @@ Lets you talk to Athena in Example Chat, through a bot that is yours alone.
 
 ### Cost and data
 
-Say what a bot costs, whose servers the messages pass, and whether they are kept there. The token is kept on this Mac and used only to connect to Example Chat.
+Say what a bot costs, whose servers the messages pass, and whether they are kept there. The token is kept by Athena and used only to connect to Example Chat.

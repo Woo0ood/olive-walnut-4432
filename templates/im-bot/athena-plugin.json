@@ -24,8 +24,8 @@
                 "zh_CN": "在示例聊天的设置里创建一个机器人。"
               },
               {
-                "en": "Paste the bot's token below. It stays on this Mac.",
-                "zh_CN": "把机器人的 token 粘贴到下面。token 只保存在这台 Mac 上。"
+                "en": "Paste the bot's token below. It is kept by Athena.",
+                "zh_CN": "把机器人的 token 粘贴到下面。token 由 Athena 保存。"
               }
             ],
             "link": {

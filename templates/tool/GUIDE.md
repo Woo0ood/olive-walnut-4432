@@ -16,8 +16,8 @@ This guide is for you, the author. Delete `GUIDE.md` and `GUIDE.zh_CN.md` from y
    folders. Choose well, it can never change: what people save is kept under it.
 3. **What it is called:** `meta.name`, `meta.summary` and `meta.category`.
 4. **What the plugin does:**
-   - `settings.apiKey`: `sendTo` is the only address the key can go to. Without a key, take out
-     `settings`, and `account`, `field` and `secret` in the code.
+   - `settings.apiKey`: `sendTo` is the only address the key can go to. For a service without a
+     key see below.
    - `contributes`: `toolSummary` and the `tools`.
    - `src/index.ts`: one `api.tools.register` for each tool, by its name in the manifest.
    - `src/index.test.ts`: what the service answers.
@@ -26,6 +26,20 @@ This guide is for you, the author. Delete `GUIDE.md` and `GUIDE.zh_CN.md` from y
 
 `docs/tool-plugins.md` in the repository of the official plugins says what each field means. The
 README of this repository links to it.
+
+### Without a key
+
+- `athena-plugin.json`: take out `settings`.
+- `src/index.ts`: give `api.fetch` the whole address in place of the object with `account`,
+  `field` and `path`, and take out `secret`, the other `account` and the error for 401:
+
+  ```ts
+  const response = await api.fetch(`https://api.example.com/v1/words/${word}`, { signal });
+  ```
+
+- `src/index.test.ts`: take out `KEY`, `secrets`, and the two checks that need a key: the
+  `authorization` header and the answer 401.
+- Both READMEs: take out the key, also from the steps.
 
 ## Run the tests
 
@@ -66,5 +80,8 @@ pnpm add --ignore-workspace --save-exact <package>
 Keep `package.json` and `pnpm-lock.yaml` together: both change. Versions are exact, and one that
 is less than a day old on npm is refused. When pnpm wrote a `pnpm-workspace.yaml` into the folder
 for such a version, delete it and take an older one.
+
+Scripts that a package brings for its install never run here. When pnpm ends with "Ignored build
+scripts" and suggests `pnpm approve-builds`, the package is added all the same: approve nothing.
 
 A package without a license file needs one in `licenses/<package>.txt`; packing says so.

@@ -56,4 +56,6 @@ pnpm add --ignore-workspace --save-exact <包名>
 
 `package.json` 和 `pnpm-lock.yaml` 会一起改动，要一起保留。版本号必须写死，在 npm 上发布不到一天的版本装不上。如果 pnpm 为了这样的版本在文件夹里写了 `pnpm-workspace.yaml`，删掉它，换一个早一点的版本。
 
+依赖自带的安装脚本在这里从来不会运行。pnpm 最后报 "Ignored build scripts" 并建议运行 `pnpm approve-builds` 时，依赖其实已经加好了，不用理会，也不要批准任何脚本。
+
 依赖自己没带许可证文件时，要在 `licenses/<包名>.txt` 里补一份，打包时会提醒。
