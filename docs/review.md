@@ -52,7 +52,8 @@ git diff origin/main...FETCH_HEAD
 2. It does not read the person's files, conversations or the data of other plugins. If it has to,
    the introduction says so.
 3. No code is made unreadable, downloaded and then run, or changes itself.
-4. Every new dependency is needed, and comes from where it says.
+4. Every new dependency is needed, and is what it says, also one that only
+   [the lockfile](#the-lockfile) names.
 5. The introduction says what it costs and where the data goes.
 6. Large files are in `assets.json`, with where they come from. A program among them is a high
    risk.
@@ -66,6 +67,35 @@ git diff origin/main...FETCH_HEAD
    rules name official plugins with a name that is close.
 10. For a new version: what people saved can still be read. If not, it needs a new major version,
     which no check sees.
+11. No name of a model is in the code: they come and go, so the vendor is asked for them. One that
+    has to be there is in `src/data/`, with the reason.
+12. In `owners.json` only the number counts. Look each one up at
+    `https://api.github.com/users/<login>`: a name of ours beside the number of somebody else looks
+    as if we owned the plugin.
+
+### The lockfile
+
+`pnpm-lock.yaml` is as good as code. It decides which packages get into the plugin, and one changed
+line can put another one in the place of a package that everybody knows. This shows what is new in
+it, for a new version:
+
+```bash
+git diff --text -U20 origin/main:plugins/<author>/<name>/pnpm-lock.yaml FETCH_HEAD:plugins/<author>/<name>/pnpm-lock.yaml
+```
+
+For a first version, put `origin/main:templates/<template>/pnpm-lock.yaml` in the first place. You
+have to be able to explain each line with a `+` in these two parts:
+
+- **`packages`**: each of these is installed when the plugin is packed, and can get into it, also
+  when `package.json` does not name it. Look it up on npm: is it needed, is the name spelled right,
+  and is it what it says?
+- **`snapshots`**: below each package is what it uses. The `package.json` of that very version, which
+  npm shows under **Code**, has to ask for the same, also as a peer. Look twice at
+  `name: other@version`, which has another name behind the colon: the package gets `other` whenever
+  it asks for `name`.
+
+What the checks say about the lockfile does not replace this. They cannot know whether a package
+is needed, or what it does.
 
 ### A data source
 
