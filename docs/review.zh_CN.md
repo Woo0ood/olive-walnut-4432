@@ -12,9 +12,11 @@
 
 - 不要检出它的分支，也不要用编辑器或别的工具打开它的文件夹。在 GitHub 上看，或者用下面的命令看，这些命令只显示内容；
 - 不要安装它的依赖；
-- 不要运行 `pnpm athena-plugin check`、`test` 或 `package`，它们会安装并启动插件。让 **Run** 流程去跑：那里没有密钥，也不能写任何东西。要修插件，就提 PR。
+- 不要运行 `pnpm athena-plugin check`、`test` 或 `package`，它们会安装并启动插件。让 **Run** 流程去跑：那里没有密钥，也不能写任何东西。
 
-这几份文档让你运行的命令都不会启动插件。`check --static` 也不会，它只读文件。
+要修插件，就在 GitHub 上编辑它的文件，改在本仓库的一个分支里，然后提 PR，由 **Run** 来测试。
+
+本页和 [publishing.zh_CN.md](publishing.zh_CN.md) 让你运行的命令都不会启动插件。`check --static` 也不会，它只读文件。
 
 ## 点开始检查之前
 

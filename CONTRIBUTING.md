@@ -118,8 +118,9 @@ which looks at the list when it starts and once a day.
 
 ## Later
 
-- **Another plugin or a new version**: make a new branch, as above. For a new version, raise `version` in `athena-plugin.json` with every change of the folder, also
-  of a text. People decide on each update themselves.
+- **Another plugin or a new version**: make a new branch, as above. For a new version, raise
+  `version` in `athena-plugin.json` with every change of the folder, also of a text. People decide
+  on each update themselves.
 - **A plugin of somebody else**: open a pull request with your change. It needs the approval of
   one of the owners too.
 - **Another owner**: a pull request that changes `owners.json` alone, by somebody who is in it.

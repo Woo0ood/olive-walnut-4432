@@ -18,10 +18,13 @@ already, and when you repair one that nobody looks after. So with somebody else'
   on GitHub, or with the commands below, which only show it;
 - do not install its packages;
 - do not run `pnpm athena-plugin check`, `test` or `package`, which install and start it. Let the
-  workflow **Run** do that: it has no key, and may write nothing. For a repair, open a pull request.
+  workflow **Run** do that: it has no key, and may write nothing.
 
-What these documents tell you to run starts no plugin. `check --static` is one of these: it only
-reads the files.
+To repair a plugin, edit its files on GitHub, in a branch of this repository, and open a pull
+request. **Run** then tests it.
+
+What this page and [publishing.md](publishing.md) tell you to run starts no plugin.
+`check --static` is one of these: it only reads the files.
 
 ## Before you start its checks
 
@@ -92,8 +95,7 @@ git grep -nE '[Ee]xample|示例|your-|Say what|在这里写|Todoist' FETCH_HEAD 
 
 In a test `example.com` is right. In the manifest, the code, the icon and the introduction it is
 not, and `Todoist` is only right in a plugin for Todoist. The other words can be right where they
-are, so look at each. Look at the icon too: each template has one that
-stands for nothing.
+are, so look at each. Look at the icon too: each template has one that stands for nothing.
 
 ## The risk, and the labels
 

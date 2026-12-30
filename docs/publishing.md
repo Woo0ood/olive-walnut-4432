@@ -86,9 +86,11 @@ version that was never published. If **Upload** has already run, it has a releas
 [block it](#blocking-a-version) as above. Otherwise:
 
 1. Reject the run if it waits for you.
-2. Find the plugin, if you do not know it yet. The log of the workflow **Run** for that commit of
-   `main` names it. **Do not run `check`, `test` or `package` on your own computer for this**: they
-   start the plugins there, [with all your rights](review.md#never-run-it-on-your-own-computer).
+2. Find the plugin, if you do not know it yet. The log of **Test** names it, and so does the one of
+   **Build** when it cannot be packed. The workflow **Run** may have passed for the same commit: a
+   plugin can break after it was merged, for instance when a dependency is withdrawn. **Do not run
+   `check`, `test` or `package` on your own computer for this**: they start the plugins there,
+   [with all your rights](review.md#never-run-it-on-your-own-computer).
 3. If a version of it is published, put its folder back to exactly the newest one. The release of
    that version says `Made from`, and the commit:
 
@@ -165,7 +167,8 @@ into a password manager. Delete both files then. Never use a key of the official
 
 1. Delete the secret from the environment, and find out how the key got away.
 2. Find the last list that you know is good: the copy you saved, or `site/v1/index.json` in the
-   artifact `signed` of its run, which GitHub keeps for 90 days. Delete every release that no run of ours made.
+   artifact `signed` of its run, which GitHub keeps for 90 days. Delete every release that no run
+   of ours made.
 3. In one pull request:
    - in `keys.json`, move the public key of `primary` to `retired`, and leave `primary` empty;
    - in `approved-packages.json`, name the packages of the good list, and the blocked versions that
@@ -215,10 +218,12 @@ version, nothing can be signed until you do one of these in the same pull reques
   It stays blocked, and is not listed.
 - Or [delete the plugin](#deleting-a-plugin).
 
-Commit this, and run `pnpm athena-plugin check --static` before you open the pull request: the rules
-do not look at it. It names each version that is missing, and compares each checksum with its
-release. A package that is
-named here can be installed from the list, but no longer from its file.
+The rules stop when the version that a folder has is missing. They say nothing about an older one:
+the list then goes on without it, and **Sign** names it in its log. Nor do they compare the
+checksums with the releases. So commit this, and run `pnpm athena-plugin check --static` before you
+open the pull request, which does.
+
+A package that is named here can be installed from the list, but no longer from its file.
 
 ## Setting up the repository
 
