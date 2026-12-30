@@ -55,10 +55,10 @@ git diff origin/main...FETCH_HEAD
 模板里的内容大半没改，也能通过检查，所以要自己找：
 
 ```bash
-git grep -nE 'example\.com|your-name|Say what|在这里写|Todoist' FETCH_HEAD -- plugins/<作者>/<名字>
+git grep -nE '[Ee]xample|示例|your-|Say what|在这里写|Todoist' FETCH_HEAD -- plugins/<作者>/<名字>
 ```
 
-测试里有 `example.com` 是对的，出现在清单、代码和介绍里就不对。`Todoist` 只有做 Todoist 的插件才该有。图标也要看：每个模板带的图标只是随手画的。
+测试里有 `example.com` 是对的，出现在清单、代码、图标和介绍里就不对。`Todoist` 只有做 Todoist 的插件才该有。其他的词也可能用得对，所以每一处都要看。图标也要看：每个模板带的图标只是随手画的。
 
 ## 风险等级和标签
 
@@ -88,6 +88,24 @@ pnpm athena-plugin merge --pr <编号> --commit <你看过的提交>
 ```
 
 它会重新跑一次规则检查，等它跑完，把检查时看到的和现在的情况比一遍，然后只合并这一个提交。有任何不同就停下，并说明是什么。
+
+### `main` 又有了新提交时
+
+规则要求分支里有最新的 `main`。合并进来会产生一个新提交，而命令不接受你看过的旧提交。只要插件没变，你的批准仍然有效：
+
+1. 在 PR 里点 **Update branch**，或者请作者点。
+2. 再看一遍 **Files changed**，然后点开始检查。
+3. 把新提交和你看过的比较：
+
+   ```bash
+   git fetch origin pull/<编号>/head
+   git rev-parse FETCH_HEAD
+   git diff <你看过的提交> FETCH_HEAD -- plugins/<作者>/<名字> plugins/<作者>/owners.json
+   ```
+
+4. 最后一条命令什么都没输出，就合并新提交，编号是第二条命令输出的那个。有输出，就先看完再重新批准。
+
+### 为什么不用网页上的按钮
 
 网页上的按钮不做这些，而页面上显示的可能不对：
 

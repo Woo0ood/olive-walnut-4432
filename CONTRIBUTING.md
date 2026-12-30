@@ -18,7 +18,17 @@ For a security problem of a plugin that is published see [SECURITY.md](SECURITY.
 
 ## Make the plugin
 
-You need Node.js 24 and pnpm. Fork this repository, clone your fork, and in it:
+You need Node.js 24 and pnpm. Fork this repository, clone your fork, and make a branch in it.
+Each pull request needs a branch of its own, from the newest `main` of this repository and not of
+your fork:
+
+```bash
+git remote add upstream <address of this repository>
+git fetch upstream
+git switch --no-track -c <branch> upstream/main
+```
+
+Then copy a template:
 
 ```bash
 pnpm install
@@ -58,7 +68,11 @@ git add plugins/<author>
 git commit -m "feat: add <name>"
 pnpm athena-plugin check
 pnpm athena-plugin test plugins/<author>/<name>
+git push -u origin <branch>
 ```
+
+Then open your fork on GitHub, and choose **Contribute** and **Open pull request**: from your branch
+to the `main` of this repository.
 
 A pull request has **one plugin and nothing else**; only the first one has `owners.json` with it.
 Fill in the four questions of its form. What you contribute is under the
@@ -75,8 +89,14 @@ The checks wait until one of us starts them, each time you push.
 - **`run`** installs, packs, starts and tests the plugin, without any key.
 
 `rules` is red until one of us has approved, and that is no mistake of yours. **Details** beside
-it leads to the reasons. When it says that you do not have the newest `main`, merge `main` into
-your branch.
+it leads to the reasons. When it says that you do not have the newest `main`, press **Update
+branch** in the pull request, or merge the `main` of this repository yourself:
+
+```bash
+git fetch upstream
+git merge upstream/main
+git push
+```
 
 ## What a person looks at
 
@@ -85,7 +105,7 @@ read it before you begin. Nothing in it is enforced by Athena: it is what we ask
 we sign.
 
 An approval is for the files that were read. When you change the plugin or `owners.json` after
-it, we have to look again. Merging `main` into your branch changes neither.
+it, we have to look again. Taking in the newest `main` changes neither.
 
 ## How long it takes
 
@@ -98,7 +118,7 @@ which looks at the list when it starts and once a day.
 
 ## Later
 
-- **A new version**: raise `version` in `athena-plugin.json` with every change of the folder, also
+- **Another plugin or a new version**: make a new branch, as above. For a new version, raise `version` in `athena-plugin.json` with every change of the folder, also
   of a text. People decide on each update themselves.
 - **A plugin of somebody else**: open a pull request with your change. It needs the approval of
   one of the owners too.

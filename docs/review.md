@@ -72,11 +72,12 @@ It is given the keys and tokens of the account itself. Four things only a person
 A plugin passes the checks with most of a template still in it. Look for it:
 
 ```bash
-git grep -nE 'example\.com|your-name|Say what|在这里写|Todoist' FETCH_HEAD -- plugins/<author>/<name>
+git grep -nE '[Ee]xample|示例|your-|Say what|在这里写|Todoist' FETCH_HEAD -- plugins/<author>/<name>
 ```
 
-In a test `example.com` is right. In the manifest, the code and the introduction it is not, and
-`Todoist` is only right in a plugin for Todoist. Look at the icon too: each template has one that
+In a test `example.com` is right. In the manifest, the code, the icon and the introduction it is
+not, and `Todoist` is only right in a plugin for Todoist. The other words can be right where they
+are, so look at each. Look at the icon too: each template has one that
 stands for nothing.
 
 ## The risk, and the labels
@@ -115,6 +116,26 @@ pnpm athena-plugin merge --pr <number> --commit <the commit you read>
 
 It starts the rules once more, waits for that run, compares what they saw with what there is now,
 and merges this one commit. If anything is different, it stops and says what.
+
+### When `main` has gone on
+
+The rules want the newest `main` in the branch. Taking it in makes a new commit, and the command
+refuses the one you read. Your approval still counts, as long as the plugin is the same:
+
+1. Press **Update branch** in the pull request, or ask the author to do it.
+2. Look at **Files changed** again, and start the checks.
+3. Compare the new commit with the one you read:
+
+   ```bash
+   git fetch origin pull/<number>/head
+   git rev-parse FETCH_HEAD
+   git diff <the commit you read> FETCH_HEAD -- plugins/<author>/<name> plugins/<author>/owners.json
+   ```
+
+4. If the last command prints nothing, merge the new commit, which the second one has printed. If it
+   prints something, read that and approve again first.
+
+### Why not the button
 
 The button does none of that, and what the page shows can be wrong:
 

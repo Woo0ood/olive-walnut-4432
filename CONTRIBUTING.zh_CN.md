@@ -14,7 +14,15 @@
 
 ## 写插件
 
-需要 Node.js 24 和 pnpm。先 fork 这个仓库，把你的 fork 克隆下来，在里面运行：
+需要 Node.js 24 和 pnpm。先 fork 这个仓库，把你的 fork 克隆下来，在里面建一个分支。每个 PR 都要有自己的分支，而且要从本仓库最新的 `main` 建，不是你的 fork 里的 `main`：
+
+```bash
+git remote add upstream <本仓库的地址>
+git fetch upstream
+git switch --no-track -c <分支> upstream/main
+```
+
+然后复制一个模板：
 
 ```bash
 pnpm install
@@ -47,7 +55,10 @@ git add plugins/<作者>
 git commit -m "feat: add <名字>"
 pnpm athena-plugin check
 pnpm athena-plugin test plugins/<作者>/<名字>
+git push -u origin <分支>
 ```
+
+然后在 GitHub 上打开你的 fork，点 **Contribute** 和 **Open pull request**，从你的分支提到本仓库的 `main`。
 
 一个 PR **只放一个插件，不改别的文件**；只有第一次投稿可以同时带上 `owners.json`。提 PR 时回答表格里的四个问题。你提交的内容按 [Apache License 2.0](LICENSE) 授权。
 
@@ -58,13 +69,19 @@ pnpm athena-plugin test plugins/<作者>/<名字>
 - **`rules`** 只读你的文件，不运行：谁能改什么、是不是只改了一个插件、id 和版本、依赖和锁文件、图标和文字、有没有像密钥的内容、名字和图标是不是和官方插件相同。需要用户重新同意的改动，要升大版本。
 - **`run`** 安装、打包、启动并测试插件，里面没有任何密钥。
 
-我们批准之前，`rules` 一直是红的，这不是你的错。点它旁边的 **Details** 能看到原因。如果它说你没有最新的 `main`，把 `main` 合并到你的分支里就行。
+我们批准之前，`rules` 一直是红的，这不是你的错。点它旁边的 **Details** 能看到原因。如果它说你没有最新的 `main`，在 PR 里点 **Update branch**，或者自己合并本仓库的 `main`：
+
+```bash
+git fetch upstream
+git merge upstream/main
+git push
+```
 
 ## 人看什么
 
 我们会照着 [docs/review.zh_CN.md](docs/review.zh_CN.md) 里的清单读完全部代码。清单不长，动手之前先看一遍。Athena 不会强制执行清单里的内容，这是我们对自己签名发布的插件的要求。
 
-批准只对当时看过的文件有效。之后又改了插件或 `owners.json`，我们要重新看。把 `main` 合并进来不影响批准。
+批准只对当时看过的文件有效。之后又改了插件或 `owners.json`，我们要重新看。合并最新的 `main` 不影响批准。
 
 ## 要多久
 
@@ -74,7 +91,7 @@ pnpm athena-plugin test plugins/<作者>/<名字>
 
 ## 以后
 
-- **发新版本**：文件夹里有任何改动，哪怕只改文字，都要提高 `athena-plugin.json` 里的 `version`。每次更新都由用户自己决定。
+- **再投一个插件，或者发新版本**：照上面新建一个分支。发新版本时，文件夹里有任何改动，哪怕只改文字，都要提高 `athena-plugin.json` 里的 `version`。每次更新都由用户自己决定。
 - **改别人的插件**：直接提 PR，还需要名单里的一个人批准。
 - **增减名单里的人**：由名单里的人提一个只改 `owners.json` 的 PR。
 - **删除或改名**：提 issue 找我们。id 永远不变，用户保存的设置都记在它名下。
