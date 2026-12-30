@@ -69,8 +69,9 @@ too, and that still works when something is wrong with this repository or its ke
 entry needs `"unpublished": true`, since it has no release of it, and has to get onto both of its
 branches.
 
-A version without a release is taken for a typing error. When somebody signed one with a stolen
-key, give it an entry of its own with `"unpublished": true`.
+A version without a release is taken for a typing error. When one was signed all the same, by
+somebody with a stolen key or by [a run that you stopped](#taking-back-what-was-merged), give it an
+entry of its own with `"unpublished": true`.
 
 ### Deleting a plugin
 
@@ -81,17 +82,28 @@ Delete its folder and block every version that was released, in one pull request
 
 **Test** and **Build** look at all plugins together. One that cannot be packed any more, or fails
 its tests, stops every release, also one that blocks another plugin. And you may find something
-harmful only at **Sign**. Nobody has that version yet, so do not block it: `blocked.json` takes no
-version that was never published. If **Upload** has already run, it has a release:
-[block it](#blocking-a-version) as above. Otherwise:
+harmful only at **Sign**.
 
-1. Reject the run if it waits for you.
-2. Find the plugin, if you do not know it yet. The log of **Test** names it, and so does the one of
+Stop the run first: reject it if it waits for you, and cancel it if it is still going. How far it
+got decides whether you block the version:
+
+- **It has a release**, since **Upload** has run: [block it](#blocking-a-version) as above, and leave
+  out the steps here.
+- **Sign has run, and it has no release**: everybody who is signed in to GitHub can download the
+  signed package from the artifact `signed` for 90 days. Take it back as below, and block it in the
+  same pull request, with `"unpublished": true` since it has no release. The repaired version then
+  needs a higher number.
+- **Sign has not run**: nobody has a package with our signature. Take it back as below, and do not
+  block it.
+
+Then:
+
+1. Find the plugin, if you do not know it yet. The log of **Test** names it, and so does the one of
    **Build** when it cannot be packed. The workflow **Run** may have passed for the same commit: a
    plugin can break after it was merged, for instance when a dependency is withdrawn. **Do not run
    `check`, `test` or `package` on your own computer for this**: they start the plugins there,
    [with all your rights](review.md#never-run-it-on-your-own-computer).
-3. If a version of it is published, put its folder back to exactly the newest one. The release of
+2. If a version of it is published, put its folder back to exactly the newest one. The release of
    that version says `Made from`, and the commit:
 
    ```bash
@@ -106,12 +118,21 @@ version that was never published. If **Upload** has already run, it has a releas
    git rm -r plugins/<author>/<name>
    ```
 
-4. Commit it, and open a pull request from this branch of this repository. Something urgent for
-   `blocked.json` can go into the same one. The rules let us go back to a lower version this way,
-   and nobody else. Its **Run** says whether everything can be packed again.
-5. [Merge](review.md#merge) it and approve the release.
+3. Commit it, with `blocked.json` when **Sign** has run, and open a pull request from this branch of
+   this repository. Anything else that is urgent for `blocked.json` can go into the same one. The
+   rules let us go back to a lower version this way, and nobody else. Its **Run** says whether
+   everything can be packed again.
+4. [Merge](review.md#merge) it and approve the release.
 
 The author can then send a repaired version in a new pull request.
+
+## When the rules or a release do not start
+
+- **The rules find the commit in two open pull requests.** Anybody can open one with the newest
+  commit of somebody else's, and the rules then fail for both. Close the one that is a copy, block
+  the account that opened it, and [merge](review.md#merge) again, which starts the rules once more.
+- **No run of `publish.yml` for a merge.** GitHub may start none when a commit says `[skip ci]`, for
+  instance, and anybody can write that into theirs. Start it by hand on `main`.
 
 ## When the list online cannot be read
 
@@ -218,10 +239,13 @@ version, nothing can be signed until you do one of these in the same pull reques
   It stays blocked, and is not listed.
 - Or [delete the plugin](#deleting-a-plugin).
 
-The rules stop when the version that a folder has is missing. They say nothing about an older one:
-the list then goes on without it, and **Sign** names it in its log. Nor do they compare the
-checksums with the releases. So commit this, and run `pnpm athena-plugin check --static` before you
-open the pull request, which does.
+Commit this, and run `pnpm athena-plugin check --static` before you open the pull request. It finds
+more than the rules do: a checksum that is not the one of the release, and a missing version when
+`main` already has the next one, which is not released yet. Both would stop **Build**.
+
+**An older version that is missing stops nothing.** The list goes on without it, and people cannot
+go back to it when a newer one is blocked. So read the notes of the rules, and compare the names
+here with the good list, before you merge.
 
 A package that is named here can be installed from the list, but no longer from its file.
 
