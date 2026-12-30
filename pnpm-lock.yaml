@@ -329,7 +329,7 @@ packages:
     os: [win32]
 
   '@phi-ai/athena-plugin-tools@https://github.com/WoodNotFound/dusty-saddle-3001/releases/download/tools-v0.2.0/athena-plugin-tools-0.2.0.tgz':
-    resolution: {integrity: sha512-B1KV0FK3rDmCWoacIXIvobZNg0SiJK/ywtVRdPRpgzKsFEMnmLvFCSOG86nKYLQcTOhivHiE/ekJu8MEChnJkg==, tarball: https://github.com/WoodNotFound/dusty-saddle-3001/releases/download/tools-v0.2.0/athena-plugin-tools-0.2.0.tgz}
+    resolution: {integrity: sha512-1pKFnHkzSHkTQImFgdWqhTgXPZyp1+n/dHnnISKHxfTx0dA/AEOrRgbmGKVTiQGS47KsS5G/K5WUyrh8DncxUg==, tarball: https://github.com/WoodNotFound/dusty-saddle-3001/releases/download/tools-v0.2.0/athena-plugin-tools-0.2.0.tgz}
     version: 0.2.0
     engines: {node: '>=24'}
     hasBin: true

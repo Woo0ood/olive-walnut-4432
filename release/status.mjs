@@ -53,6 +53,9 @@ async function readPull(get, number) {
     isOpen: pull.state === "open",
     author: user ? { login: user.login, id: user.id } : { login: "", id: 0 },
     fromHere: head.repo?.id === base.repo.id,
+    ...head.repo && {
+      branchOwner: { login: head.repo.owner.login, id: head.repo.owner.id }
+    },
     head: head.sha,
     into: base.ref,
     main: object.sha,
@@ -83,9 +86,11 @@ function lastWords(all) {
   })).sort((a, b) => a.id - b.id);
 }
 function digestOf(pull) {
-  const { number, isOpen, head, into, main: main2, labels, reviews, others } = pull;
+  const { number, isOpen, branchOwner, head, into, main: main2, labels, reviews, others } = pull;
   const said = reviews.map(({ id, review, approves, commit }) => [id, review, approves, commit]);
-  return createHash("sha256").update(JSON.stringify([number, isOpen, head, into, main2, labels, said, others])).digest("hex");
+  return createHash("sha256").update(
+    JSON.stringify([number, isOpen, branchOwner?.id, head, into, main2, labels, said, others])
+  ).digest("hex");
 }
 
 // tools/status.mts
@@ -120,8 +125,11 @@ async function reportRules(run) {
     console.error("Another run began after this one, or this one is done: nothing is written.");
     return false;
   }
-  if (problem) await write(run, "failure", `Run ${run.run} ${problem}`);
-  else await write(run, "success", passed(run.run, result.digest));
+  if (problem) {
+    const why = `Run ${run.run} ${problem}`;
+    await write(run, "failure", why);
+    console.error(`The status of ${commit} is a failure now: ${why}`);
+  } else await write(run, "success", passed(run.run, result.digest));
   return !problem;
 }
 async function problemOf(result, commit, read) {
@@ -180,5 +188,16 @@ async function main(argv) {
   else console.log(pull);
 }
 
+// tools/words.mts
+var harmless = (text) => text.replace(/\r\n?|[\u0085\u2028\u2029]/g, "\n").replace(/^[^\S\n]*(?=::)/gm, "| ").replaceAll("##[", "## [");
+function whyIn(error) {
+  if (!(error instanceof Error)) return harmless(String(error));
+  const isOurs = !/^(?:Eval|Range|Reference|Syntax|Type)Error$/.test(error.name);
+  return harmless(isOurs ? error.message : error.stack ?? String(error));
+}
+
 // <stdin>
-await main(process.argv.slice(2));
+await main(process.argv.slice(2)).catch((error) => {
+  console.error(whyIn(error));
+  process.exit(1);
+});
