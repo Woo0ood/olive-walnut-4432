@@ -8,6 +8,21 @@ What the workflow **Rules** finds needs no person. This is about the rest. **Ath
 of this list.** Whoever installs a plugin takes the risk, and the [README](../README.md) tells
 them so. We only decide what we sign.
 
+## Never run it on your own computer
+
+A plugin can do whatever the person who starts it can do. On your computer `gh` is signed in as an
+administrator, so a plugin could merge and publish there. That is also so when it is on `main`
+already, and when you repair one that nobody looks after. So with somebody else's plugin:
+
+- do not check out its branch, and do not open its folder in an editor or with other tools. Read it
+  on GitHub, or with the commands below, which only show it;
+- do not install its packages;
+- do not run `pnpm athena-plugin check`, `test` or `package`, which install and start it. Let the
+  workflow **Run** do that: it has no key, and may write nothing. For a repair, open a pull request.
+
+What these documents tell you to run starts no plugin. `check --static` is one of these: it only
+reads the files.
+
 ## Before you start its checks
 
 The workflows of a pull request from outside wait until one of us starts them. Look at

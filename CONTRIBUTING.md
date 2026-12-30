@@ -131,8 +131,8 @@ which looks at the list when it starts and once a day.
 A plugin counts as abandoned when it no longer works or has a problem that must be repaired, and
 its owners did not answer us three times in 30 days. Then
 
-- we repair it ourselves, or add somebody who wants to look after it to `owners.json`. The id
-  stays the same, and people keep their settings;
+- we repair it ourselves in a pull request, or add somebody who wants to look after it to
+  `owners.json`. The id stays the same, and people keep their settings;
 - or, when nobody does, we delete the source and block its versions, and Athena shows people why.
 
 It never becomes an official plugin. That would be another id, and settings and keys do not move.

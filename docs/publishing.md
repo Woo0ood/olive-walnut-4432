@@ -82,11 +82,13 @@ Delete its folder and block every version that was released, in one pull request
 **Test** and **Build** look at all plugins together. One that cannot be packed any more, or fails
 its tests, stops every release, also one that blocks another plugin. And you may find something
 harmful only at **Sign**. Nobody has that version yet, so do not block it: `blocked.json` takes no
-version that was never published. Instead:
+version that was never published. If **Upload** has already run, it has a release:
+[block it](#blocking-a-version) as above. Otherwise:
 
 1. Reject the run if it waits for you.
-2. Find the plugin. `pnpm athena-plugin check` names one that cannot be packed, and the log of
-   **Test** one that fails its tests.
+2. Find the plugin, if you do not know it yet. The log of the workflow **Run** for that commit of
+   `main` names it. **Do not run `check`, `test` or `package` on your own computer for this**: they
+   start the plugins there, [with all your rights](review.md#never-run-it-on-your-own-computer).
 3. If a version of it is published, put its folder back to exactly the newest one. The release of
    that version says `Made from`, and the commit:
 
@@ -104,7 +106,7 @@ version that was never published. Instead:
 
 4. Commit it, and open a pull request from this branch of this repository. Something urgent for
    `blocked.json` can go into the same one. The rules let us go back to a lower version this way,
-   and nobody else.
+   and nobody else. Its **Run** says whether everything can be packed again.
 5. [Merge](review.md#merge) it and approve the release.
 
 The author can then send a repaired version in a new pull request.
