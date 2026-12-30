@@ -1,0 +1,24 @@
+{
+  "publisher": "community",
+  "name": "WoodNotFound/olive-walnut-4432",
+  "branches": {
+    "main": { "site": "https://woodnotfound.github.io/olive-walnut-4432/", "tagPrefix": "" }
+  },
+  "packagesFrom": ["WoodNotFound/dusty-saddle-3001"],
+  "official": [
+    {
+      "list": "https://woodnotfound.github.io/dusty-saddle-3001/v1/index.json",
+      "keys": {
+        "primary": "MCowBQYDK2VwAyEAxb24Ob5nG0SKxNC6yTTM4VnxxPKvOVWreaSQLU4crLk=",
+        "backup": "MCowBQYDK2VwAyEAXLjMjo0xSZrjkiUJlQ10oJBS+AvivqSHDD8sER1l1QM="
+      }
+    },
+    {
+      "list": "https://woodnotfound.github.io/dusty-saddle-3001/staging/v1/index.json",
+      "keys": {
+        "primary": "MCowBQYDK2VwAyEAm0MaIgvvODOs+OQ4miJKAa2XuzyNP5Zew0DTESm4vx4=",
+        "backup": "MCowBQYDK2VwAyEA3PLmAK5GUBBd7yEMNL2g95DXSsSCU2e3EeHwlkYe1d8="
+      }
+    }
+  ]
+}
