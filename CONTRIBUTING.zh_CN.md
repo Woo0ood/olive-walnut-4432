@@ -75,6 +75,7 @@ git push -u origin <分支>
 - 代码里不能有看不见的字符，也不能有改变文字方向的字符。要用就写成转义，例如 `\u200b`。
 - 插件名字的同一个词里，不能混用字母长得像的不同文字。中间加空格或连字符：写 `Яндекс GPT`，不写 `ЯндексGPT`。
 - `pnpm-lock.yaml` 只能由 pnpm 改。检查说它有问题时，先删掉它，再在插件的文件夹里运行 `pnpm install --ignore-workspace`，提交新生成的那份。只运行 `pnpm install` 修不好。
+- 一个包只找得到它自己的 `package.json` 和你的 `package.json` 里写了的包。如果打包时停在某个依赖里，报 `Could not resolve …`，就是那个依赖漏写了要用的包：用 `pnpm add --ignore-workspace --save-exact <包名>` 把它加到你的插件里。
 
 我们批准之前，`rules` 一直是红的，这不是你的错。点它旁边的 **Details** 能看到原因。如果它说你没有最新的 `main`，在 PR 里点 **Update branch**，或者自己合并本仓库的 `main`：
 

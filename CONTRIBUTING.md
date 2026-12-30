@@ -98,6 +98,9 @@ Easy to miss:
 - Only pnpm changes `pnpm-lock.yaml`. When a check finds something wrong in it, delete it, run
   `pnpm install --ignore-workspace` in the plugin's folder, and commit the new one. `pnpm install`
   alone does not repair it.
+- A package finds only what its own `package.json` names, and what yours names. When packing stops
+  with `Could not resolve …` inside a dependency, that one forgot to name a package: add it to your
+  plugin with `pnpm add --ignore-workspace --save-exact <package>`.
 
 `rules` is red until one of us has approved, and that is no mistake of yours. **Details** beside
 it leads to the reasons. When it says that you do not have the newest `main`, press **Update
