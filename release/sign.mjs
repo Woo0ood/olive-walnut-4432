@@ -2152,7 +2152,10 @@ var blockedOn = (entries, branch) => entries.filter(({ branches }) => !branches 
 function neverPublished(blocked, { publisher, branch }, isPublished) {
   const other = otherBranch(branch);
   return blocked.flatMap(({ id, versions, branches, unpublished }) => {
-    const where = publisher === "community" ? "" : ` on ${branch}` + (branches ? "" : `; if only ${other} has it, add "branches": ["${other}"]`);
+    let where = "";
+    if (publisher === "phi" && !isOwnId(publisher, id)) where = ' here: add "unpublished": true';
+    else if (publisher === "phi")
+      where = ` on ${branch}` + (branches ? "" : `; if only ${other} has it, add "branches": ["${other}"]`);
     return versions.filter((version) => !unpublished && !isPublished(id, version)).map((version) => `${id} ${version} was never published${where}`);
   });
 }
@@ -2194,7 +2197,10 @@ var sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 import { createPublicKey as createPublicKey2 } from "node:crypto";
 import { readFile as readFile3 } from "node:fs/promises";
 import path4 from "node:path";
-async function readKeys(root, { publisher, branch }) {
+var NoKeysYet = class extends Error {
+};
+async function readKeys(root, repository) {
+  const { publisher, branch, official = [] } = repository;
   const file = JSON.parse(await readFile3(path4.join(root, "keys.json"), "utf8"));
   const keysOf = (name) => {
     const { primary = "", backup = "", retired: retired2 = [] } = file[name] ?? {};
@@ -2212,9 +2218,12 @@ async function readKeys(root, { publisher, branch }) {
     throw new Error(`keys.json: retired of ${branch} must be a list of public keys`);
   const isLost = publisher === "community" && retired.length > 0;
   if (!current.backup || !(current.primary || isLost))
-    throw new Error(`keys.json has no keys for ${branch} yet; see docs/publishing.md`);
+    throw new NoKeysYet(`keys.json has no keys for ${branch} yet; see docs/publishing.md`);
   if (publisher === "community" && retired.some((key) => Object.values(current).includes(key)))
     throw new Error(`keys.json: a key of ${branch} is in use and retired`);
+  const ours = new Set(official.flatMap(({ keys: { primary, backup } }) => [primary, backup]));
+  if ([current.primary, current.backup, ...retired].some((key) => ours.has(key)))
+    throw new Error(`keys.json: a key of ${branch} is one of our own lists`);
   const [staging, main2] = BRANCHES.map(keysOf).map(
     ({ current: current2, retired: retired2 }) => [current2.primary, current2.backup, ...retired2].filter(Boolean)
   );
@@ -2343,7 +2352,7 @@ import path5 from "node:path";
 import { isDeepStrictEqual as isDeepStrictEqual2, promisify } from "node:util";
 
 // tools/entries.mts
-var entryKey = (name) => name.normalize("NFC").toLowerCase();
+var entryKey = (name) => name.normalize("NFC").toLowerCase().toUpperCase().normalize("NFC");
 
 // tools/git-files.mts
 var FOLDER = "040000";
