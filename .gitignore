@@ -1,0 +1,10 @@
+node_modules/
+.cache/
+.DS_Store
+.env*
+*.pem
+# Packed plugins, the dependencies they come from, and the work of a release
+*.athenapkg
+*.tgz
+/dist/
+/work/
