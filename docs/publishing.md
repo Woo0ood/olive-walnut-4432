@@ -84,6 +84,9 @@ Delete its folder and block every version that was released, in one pull request
 its tests, stops every release, also one that blocks another plugin. And you may find something
 harmful only at **Sign**.
 
+**Build** also stops when the list would be over 5 MB, and says to take back what was merged last.
+**Run** can have passed before: it measures with only the newest version of each plugin.
+
 Stop the run first: reject it if it waits for you, and cancel it if it is still going. How far it
 got decides whether you block the version:
 
@@ -178,7 +181,8 @@ pnpm athena-plugin generate-key backup --out <file>
 
 Each prints the public half, which goes into `keys.json` and into Athena. The file of `primary`
 becomes the secret `PLUGIN_SIGNING_KEY` of the environment `publish`. The one of `backup` goes only
-into a password manager. Delete both files then. Never use a key of the official plugins here.
+into a password manager. Delete both files then. Never use a key of the official plugins here:
+the rules and `check` stop at one that `repository.json` has under `official`.
 
 ```json
 { "main": { "primary": "<public key>", "backup": "<public key>" } }
@@ -239,13 +243,13 @@ version, nothing can be signed until you do one of these in the same pull reques
   It stays blocked, and is not listed.
 - Or [delete the plugin](#deleting-a-plugin).
 
-Commit this, and run `pnpm athena-plugin check --static` before you open the pull request. It finds
-more than the rules do: a checksum that is not the one of the release, and a missing version when
-`main` already has the next one, which is not released yet. Both would stop **Build**.
+Commit this, and run `pnpm athena-plugin check --static` before you open the pull request. It stops
+at more than the rules do: at a checksum that is not the one of the release, and at a missing version
+when `main` already has the next one, which is not released yet. Both would stop **Build**.
 
 **An older version that is missing stops nothing.** The list goes on without it, and people cannot
-go back to it when a newer one is blocked. So read the notes of the rules, and compare the names
-here with the good list, before you merge.
+go back to it when a newer one is blocked. A note of the rules names each such version,
+`only a replaced key signed these`. Before you merge, name here those that are ours.
 
 A package that is named here can be installed from the list, but no longer from its file.
 

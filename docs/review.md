@@ -44,6 +44,15 @@ git rev-parse FETCH_HEAD
 git diff origin/main...FETCH_HEAD
 ```
 
+### The notes of the rules
+
+The log of **Rules** can have notes, also when it passed. Look at each one, for instance:
+
+- `new in pnpm-lock.yaml: leaf@1.0.1`, or `pnpm-lock.yaml brings 2 packages: good, leaf` for a first
+  version. These are the packages to look up, as [below](#the-lockfile).
+- `plugins/someone/owners.json: someone has the number 99 there, and the one we know has 1`. The list
+  has a name that we know, and gives the plugin to somebody else. Do not approve it like that.
+
 ### Every plugin
 
 1. It sends requests only to the addresses that its introduction names, and a key only to the
@@ -69,9 +78,8 @@ git diff origin/main...FETCH_HEAD
     which no check sees.
 11. No name of a model is in the code: they come and go, so the vendor is asked for them. One that
     has to be there is in `src/data/`, with the reason.
-12. In `owners.json` only the number counts. Look each one up at
-    `https://api.github.com/users/<login>`: a name of ours beside the number of somebody else looks
-    as if we owned the plugin.
+12. In `owners.json` only the number counts. The rules compare those of the author and of us. Look
+    the others up at `https://api.github.com/users/<login>`.
 
 ### The lockfile
 
@@ -88,14 +96,16 @@ have to be able to explain each line with a `+` in these two parts:
 
 - **`packages`**: each of these is installed when the plugin is packed, and can get into it, also
   when `package.json` does not name it. Look it up on npm: is it needed, is the name spelled right,
-  and is it what it says?
-- **`snapshots`**: below each package is what it uses. The `package.json` of that very version, which
-  npm shows under **Code**, has to ask for the same, also as a peer. Look twice at
+  and is it what it says? Only what begins with `@phi-ai/` is not there: it is ours, and the rules
+  look at where it comes from.
+- **`snapshots`**: below each package is what it uses. Is the version in the range that the package
+  asks for? Its `package.json` says that, which npm shows under **Code**. Look twice at
   `name: other@version`, which has another name behind the colon: the package gets `other` whenever
   it asks for `name`.
 
-What the checks say about the lockfile does not replace this. They cannot know whether a package
-is needed, or what it does.
+**Run** stops when a package gets something that its own `package.json` does not ask for, and the
+rules stop when nothing uses a package that is there. Neither looks at the range, or knows whether a
+package is needed and what it does.
 
 ### A data source
 

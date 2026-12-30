@@ -34,6 +34,13 @@ git rev-parse FETCH_HEAD
 git diff origin/main...FETCH_HEAD
 ```
 
+### 规则检查的提示
+
+**Rules** 通过了，日志里也可能有提示。每一条都要看，例如：
+
+- `new in pnpm-lock.yaml: leaf@1.0.1`；第一次投稿时是 `pnpm-lock.yaml brings 2 packages: good, leaf`。要查的就是这些包，方法见[下文](#锁文件)。
+- `plugins/someone/owners.json: someone has the number 99 there, and the one we know has 1`。名单里写的是我们认识的用户名，插件却归了别人。这样的不要批准。
+
 ### 每个插件都看
 
 1. 只向介绍里写明的地址发请求，Key 只发给它所属的服务。插件可以直接联网，Athena 不会拦，请求发到哪里只有读代码才知道。
@@ -47,7 +54,7 @@ git diff origin/main...FETCH_HEAD
 9. 名字和图标不会让人以为是那家服务或者我们做的。名字和官方插件相近时，规则检查会在日志里提示。
 10. 新版本要能读懂用户以前保存的内容。读不懂就要升大版本，这一点检查查不出来。
 11. 代码里没有写模型的名字。模型常有增减，要向服务商查询。非写不可的放在 `src/data/`，并写明原因。
-12. `owners.json` 只认数字。每个数字都到 `https://api.github.com/users/<用户名>` 核对：把我们的用户名和别人的数字写在一起，看上去就像这个插件归我们。
+12. `owners.json` 只认数字。作者和我们自己的数字，规则检查会核对；其他人的，到 `https://api.github.com/users/<用户名>` 查。
 
 ### 锁文件
 
@@ -59,10 +66,10 @@ git diff --text -U20 origin/main:plugins/<作者>/<名字>/pnpm-lock.yaml FETCH_
 
 第一次投稿的插件，把前一个文件换成 `origin/main:templates/<模板>/pnpm-lock.yaml`。下面两部分里带 `+` 的每一行，你都要能说出为什么有它：
 
-- **`packages`**：打包插件时，这里的每个包都会安装，也都可能进到插件里，`package.json` 里没写的也一样。到 npm 上查：用得上吗，名字有没有拼错，是不是它自称的那个包？
-- **`snapshots`**：每个包下面写着它用到的包，要和那个版本自己的 `package.json`（npm 页面的 **Code** 里能看到）写的一致，peer 依赖也算。特别留意 `name: other@version` 这种冒号后面是另一个名字的：这个包要用 `name` 时，拿到的是 `other`。
+- **`packages`**：打包插件时，这里的每个包都会安装，也都可能进到插件里，`package.json` 里没写的也一样。到 npm 上查：用得上吗，名字有没有拼错，是不是它自称的那个包？只有 `@phi-ai/` 开头的不在 npm 上：那是我们自己的，来源由规则检查核对。
+- **`snapshots`**：每个包下面写着它用到的包。版本在它要求的范围里吗？范围写在它自己的 `package.json` 里，npm 页面的 **Code** 里能看到。特别留意 `name: other@version` 这种冒号后面是另一个名字的：这个包要用 `name` 时，拿到的是 `other`。
 
-自动检查对锁文件的结论代替不了这一步：它不知道一个包用不用得上，也不知道它做什么。
+一个包拿到了自己的 `package.json` 没有要求的东西，**Run** 会停下；锁文件里有没人用的包，规则检查会停下。但它们都不看版本范围，也不知道一个包用不用得上、做什么。
 
 ### 数据源
 

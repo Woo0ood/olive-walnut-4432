@@ -88,6 +88,17 @@ The checks wait until one of us starts them, each time you push.
   be asked about needs a new major version.
 - **`run`** installs, packs, starts and tests the plugin, without any key.
 
+Easy to miss:
+
+- A path in the plugin's folder has at most 180 characters.
+- Code has no character that nobody sees or that changes the direction of the text. Write it as an
+  escape, such as `\u200b`.
+- No word of the plugin's name mixes scripts whose letters look alike. Put a space or a hyphen
+  between them: `Яндекс GPT`, not `ЯндексGPT`.
+- Only pnpm changes `pnpm-lock.yaml`. When a check finds something wrong in it, delete it, run
+  `pnpm install --ignore-workspace` in the plugin's folder, and commit the new one. `pnpm install`
+  alone does not repair it.
+
 `rules` is red until one of us has approved, and that is no mistake of yours. **Details** beside
 it leads to the reasons. When it says that you do not have the newest `main`, press **Update
 branch** in the pull request, or merge the `main` of this repository yourself:
