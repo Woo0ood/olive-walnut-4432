@@ -1,0 +1,17 @@
+name: Pull request changed
+
+# Does nothing itself: rules.yml starts when it is done, and takes no more from it than the
+# commit. A pull request can change this file, or leave it out. The rules do not start by
+# themselves then, so `athena-plugin merge` starts them before every merge: docs/review.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The workflow Rules looks at it now."

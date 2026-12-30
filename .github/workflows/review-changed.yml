@@ -1,0 +1,16 @@
+name: Review changed
+
+# Does nothing itself, like pull-request-changed.yml: rules.yml starts when it is done. For a
+# pull request from a fork it waits until one of us lets it run.
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "The workflow Rules looks at it now."

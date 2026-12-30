@@ -1,0 +1,123 @@
+name: Rules
+
+# Says whether a pull request may be merged, as the status `rules` of its newest commit. All
+# that runs here is from main. The pull request is only read, by the job that may write
+# nothing: docs/review.md.
+#
+# `athena-plugin merge` starts this file by its name.
+on:
+  workflow_run:
+    # The names in pull-request-changed.yml and review-changed.yml.
+    workflows: [Pull request changed, Review changed]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The newest commit of the pull request, in full
+        type: string
+        required: true
+
+permissions: {}
+
+# The newest run for a commit counts. The one before it writes no result over that of the
+# new one: `status report` looks at who began last.
+concurrency:
+  group: rules-${{ github.event.workflow_run.head_sha || inputs.commit }}
+  cancel-in-progress: true
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+
+jobs:
+  # Finds the pull request and writes `pending`. May write a status, so it installs nothing.
+  begin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      # Not there when no open pull request has the commit.
+      pr: ${{ steps.begin.outputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: release
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: begin
+        run: node release/status.mjs begin --commit "$COMMIT"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Reads the pull request out of git. Installs our tools alone, and nothing of it.
+  check:
+    needs: begin
+    if: needs.begin.outputs.pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      result: ${{ steps.result.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm athena-plugin rules --pr "$PR" --commit "$COMMIT" --result "$RUNNER_TEMP/result.json"
+        env:
+          PR: ${{ needs.begin.outputs.pr }}
+          GITHUB_TOKEN: ${{ github.token }}
+      # Also what was found wrong.
+      - id: result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: ${{ runner.temp }}/result.json
+          retention-days: 7
+
+  # Writes what was found, when this run is still the newest and the pull request is as it was.
+  report:
+    needs: [begin, check]
+    if: always() && needs.begin.outputs.pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          sparse-checkout: release
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Without a result the next step writes a failure.
+      - continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          # Without a number it would take all there are, so a missing one is an error.
+          artifact-ids: ${{ needs.check.outputs.result || 'missing' }}
+          path: ${{ runner.temp }}/result
+      - run: node release/status.mjs report --pr "$PR" --commit "$COMMIT" --result "$RUNNER_TEMP/result/result.json"
+        env:
+          PR: ${{ needs.begin.outputs.pr }}
+          GITHUB_TOKEN: ${{ github.token }}

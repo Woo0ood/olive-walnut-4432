@@ -1,0 +1,196 @@
+name: Publish
+
+# docs/publishing.md says what each job may do, and why there are so many. It runs only where
+# the repository's variable PUBLISH_PLUGINS is true, so not in a fork.
+#
+# A job takes what another one made by the number of that artifact, never by its name: the
+# code that `test` runs can put another one under the same name. The number is gone then, and
+# the run stops. Without a number the action would take every artifact there is, so a missing
+# one is an error too.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One after the other, also when an old one is started again: a list never overtakes a newer
+# one.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Runs the code of the plugins. Nothing of this job goes on to another.
+  test:
+    if: vars.PUBLISH_PLUGINS == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm athena-plugin test --all
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Every new package starts
+        run: pnpm athena-plugin package --all
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Runs no plugin: one could change the package of another. So only the check that reads.
+  build:
+    if: vars.PUBLISH_PLUGINS == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      unsigned: ${{ steps.unsigned.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm athena-plugin check --static
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm athena-plugin release build work
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: work
+          if-no-files-found: error
+          # As long as an approval may take, which GitHub ends after 30 days.
+          retention-days: 31
+
+  # Has the private key: no install, no code of a dependency or a plugin. The environment is
+  # open to main alone, and waits for the approval of an administrator.
+  sign:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: publish
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.signed.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.unsigned || 'missing' }}
+          path: work
+      - name: Stop unless this is the newest commit
+        run: bash .github/newest.sh
+      - name: Sign
+        run: |
+          # An empty folder does not come with an artifact.
+          mkdir -p work/published work/unsigned
+          node release/sign.mjs work --key "$KEY_NAME"
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+          KEY_NAME: ${{ vars.PLUGIN_SIGNING_KEY_NAME || 'primary' }}
+      - id: signed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: |
+            work/signed
+            work/site
+          if-no-files-found: error
+          # Longer than a job can be started again, for whoever has to know the last good list.
+          retention-days: 90
+
+  # The only job that may write to the repository, which is also to change a release. So it
+  # installs nothing either.
+  upload:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.signed || 'missing' }}
+          path: work
+      - name: Stop unless this is the newest commit
+        run: bash .github/newest.sh
+      - name: Upload
+        run: |
+          mkdir -p work/signed
+          node release/publish.mjs upload work
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Puts the list online. It looks right before that whether it still may: an old run that is
+  # started again would free the versions that were blocked since.
+  pages:
+    needs: [sign, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sign.outputs.signed || 'missing' }}
+          path: work
+      - name: Stop unless this is the newest commit
+        run: bash .github/newest.sh
+      - name: Stop unless the list may go online
+        run: |
+          mkdir -p work/signed
+          node release/publish.mjs ready work
+      # A job that is started again must not find the site of its first try.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: work/site
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - run: node release/publish.mjs confirm work

@@ -1,0 +1,56 @@
+name: Run
+
+# Runs the code of strangers. So it has no key, may write nothing, and hands nothing on. What
+# it says is no more than a help: a plugin could make its own tests pass. Whether a pull
+# request may be merged is said by rules.yml, which runs none of it, and by a review.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A required check of main has this name.
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: The workflows keep to their rules
+        run: node --test ".github/*.test.mjs"
+      - name: The templates start and pass their tests
+        run: pnpm athena-plugin test templates/*
+      # The command of their guides.
+      - name: The types of the templates are right
+        run: |
+          for template in templates/*/; do
+            (
+              cd "$template"
+              pnpm install --ignore-workspace --frozen-lockfile --ignore-scripts
+              pnpm exec tsc --noEmit --strict --skipLibCheck --target esnext --module preserve src/*.ts
+            )
+          done
+      # Both only look at plugins that are not published as they are here.
+      - name: Every new plugin can be packed and starts
+        run: pnpm athena-plugin check
+        env:
+          # Only to read the releases without GitHub's low limit. It may write nothing.
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Every new plugin passes its tests
+        run: pnpm athena-plugin test --all
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
