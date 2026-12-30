@@ -32,6 +32,13 @@ When a job fails, start the failed jobs again. What was uploaded is used again w
 When a download says that an artifact was not found, start all jobs again. An older list never
 replaces a newer one, so starting an old run again cannot free a blocked version.
 
+GitHub lets only one run wait behind the one that is going, and another one takes its place, also
+an old one that you start again. So look afterwards whether the run of the newest commit is still
+there. If GitHub has cancelled it, start it again.
+
+After each release, save the new list, `v1/index.json` of the site, somewhere outside of GitHub.
+You need the last good one when a key is lost, and GitHub deletes what a run made after 90 days.
+
 **Never delete a release or its tag.** People could not download that version any more, and the
 next run would sign the same version again. A stolen key is the one exception, below. And do not
 replace a file in a release: Athena goes by the checksum in the list, and would not install it.
@@ -69,6 +76,52 @@ key, give it an entry of its own with `"unpublished": true`.
 
 Delete its folder and block every version that was released, in one pull request. The rules and
 **Sign** stop when one is missing. The releases stay.
+
+## Taking back what was merged
+
+**Test** and **Build** look at all plugins together. One that cannot be packed any more, or fails
+its tests, stops every release, also one that blocks another plugin. And you may find something
+harmful only at **Sign**. Nobody has that version yet, so do not block it: `blocked.json` takes no
+version that was never published. Instead:
+
+1. Reject the run if it waits for you.
+2. Find the plugin. `pnpm athena-plugin check` names one that cannot be packed, and the log of
+   **Test** one that fails its tests.
+3. If a version of it is published, put its folder back to exactly the newest one. The release of
+   that version says `Made from`, and the commit:
+
+   ```bash
+   git fetch origin
+   git switch --no-track -c take-back origin/main
+   git restore --source <commit> --staged --worktree plugins/<author>/<name>
+   ```
+
+   If none is, delete the folder, or all of `plugins/<author>` when it was the only plugin there:
+
+   ```bash
+   git rm -r plugins/<author>/<name>
+   ```
+
+4. Commit it, and open a pull request from this branch of this repository. Something urgent for
+   `blocked.json` can go into the same one. The rules let us go back to a lower version this way,
+   and nobody else.
+5. [Merge](review.md#merge) it and approve the release.
+
+The author can then send a repaired version in a new pull request.
+
+## When the list online cannot be read
+
+**Sign** and **Pages** compare the new list with the one that is online, and stop when that is not a
+list of ours. **Sign** says `malformed` then, for instance, and nothing that `primary` signs gets
+out. When the list does not answer at all, or with an error such as 500, wait and start the failed
+jobs again. Otherwise:
+
+1. Find out how it got there. If somebody else may have the key, go on with
+   [a lost key](#when-primary-is-lost-or-stolen).
+2. In the settings of the repository, under **Pages**, unpublish the site. Wait until the address
+   of the list answers 404, which can take ten minutes.
+3. Start `publish.yml` by hand on `main`, and approve it. Without a list online there is nothing to
+   compare with, so start no old run now.
 
 ## New tools
 
@@ -109,12 +162,13 @@ into a password manager. Delete both files then. Never use a key of the official
 ### When `primary` is lost or stolen
 
 1. Delete the secret from the environment, and find out how the key got away.
-2. Find the last list that you know is good: `site/v1/index.json` in the artifact `signed` of its
-   run, which GitHub keeps for 90 days. Delete every release that no run of ours made.
+2. Find the last list that you know is good: the copy you saved, or `site/v1/index.json` in the
+   artifact `signed` of its run, which GitHub keeps for 90 days. Delete every release that no run of ours made.
 3. In one pull request:
    - in `keys.json`, move the public key of `primary` to `retired`, and leave `primary` empty;
-   - in `approved-packages.json`, name the packages of the good list, as below. What the lost key
-     signed is listed only when it is named there.
+   - in `approved-packages.json`, name the packages of the good list, and the blocked versions that
+     still have their folder, [as below](#approved-packagesjson). What the lost key signed is
+     listed only when it is named there.
 
    ```json
    { "main": { "primary": "", "backup": "<as before>", "retired": ["<old primary>"] } }
@@ -134,7 +188,8 @@ block a version meanwhile.
    us then**: no update and no block. It keeps what it has. So wait until most people have the new
    one.
 2. In one pull request, put the new public keys into `keys.json`, all old ones into `retired`, and
-   the packages of the last list into `approved-packages.json`. No plugin needs a new version.
+   the old packages into `approved-packages.json`, [as below](#approved-packagesjson). No plugin
+   needs a new version.
 3. Make the new `primary` the secret, delete `PLUGIN_SIGNING_KEY_NAME`, merge and approve.
 
 ### `approved-packages.json`
@@ -151,7 +206,16 @@ node -e '
 ' < index.json > approved-packages.json
 ```
 
-`pnpm athena-plugin check --static` compares each checksum with its release. A package that is
+**A list leaves out the versions that are blocked.** When the folder of a plugin still has such a
+version, nothing can be signed until you do one of these in the same pull request:
+
+- Name that version too, by hand. Its checksum is beside the file in its release, after `sha256:`.
+  It stays blocked, and is not listed.
+- Or [delete the plugin](#deleting-a-plugin).
+
+Commit this, and run `pnpm athena-plugin check --static` before you open the pull request: the rules
+do not look at it. It names each version that is missing, and compares each checksum with its
+release. A package that is
 named here can be installed from the list, but no longer from its file.
 
 ## Setting up the repository
