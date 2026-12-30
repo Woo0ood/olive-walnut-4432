@@ -1,0 +1,127 @@
+# Reviewing and merging
+
+English | [简体中文](review.zh_CN.md)
+
+For whoever of us reviews a plugin, and for its author, who can read here what we look for.
+
+What the workflow **Rules** finds needs no person. This is about the rest. **Athena enforces none
+of this list.** Whoever installs a plugin takes the risk, and the [README](../README.md) tells
+them so. We only decide what we sign.
+
+## Before you start its checks
+
+The workflows of a pull request from outside wait until one of us starts them. Look at
+**Files changed** first. When it touches anything outside of `plugins/`, do not start them: the
+rules refuse it anyway, and a changed workflow could do anything with the time of our runners.
+
+`run` starts the plugin, so read the code before that too, for what is plainly malicious.
+
+## Read the plugin
+
+Note the full number of the commit that you read. You need it to merge.
+
+```bash
+git fetch origin pull/<number>/head
+git rev-parse FETCH_HEAD
+git diff origin/main...FETCH_HEAD
+```
+
+### Every plugin
+
+1. It sends requests only to the addresses that its introduction names, and a key only to the
+   service it belongs to. A plugin may use the network directly, and Athena stops none of it: only
+   reading the code shows where a request goes.
+2. It does not read the person's files, conversations or the data of other plugins. If it has to,
+   the introduction says so.
+3. No code is made unreadable, downloaded and then run, or changes itself.
+4. Every new dependency is needed, and comes from where it says.
+5. The introduction says what it costs and where the data goes.
+6. Large files are in `assets.json`, with where they come from. A program among them is a high
+   risk.
+7. What changes something is `"effect": "write"`, also when it only marks something as read. A
+   `write` that can reach other people needs the person's consent, so nothing in the code may do
+   it on the side.
+8. There is no plugin for the same thing already. If there is, ask the author first to improve
+   that one. For a model provider that only has another address, suggest the official
+   **OpenAI-compatible**.
+9. Its name and icon do not pretend that the service itself, or we, made it. The notes of the
+   rules name official plugins with a name that is close.
+10. For a new version: what people saved can still be read. If not, it needs a new major version,
+    which no check sees.
+
+### A data source
+
+It is given the keys and tokens of the account itself. Four things only a person can see:
+
+1. An action with `"reachesOthers": false` really sends nothing to others, tells them nothing and
+   invites nobody. Athena does not ask the person each time before such an action: its automatic
+   review looks at the call. Without this field, the person is asked.
+2. The marks of `investigation` lead to what they say, and the ids are the same ones everywhere.
+3. What is in `absent`, a conversation or an author, is really not there in this service.
+4. The requests of a `read` action and of `identify` change nothing at the service. Many services
+   use POST for reading too, so look at what the address does.
+
+### An IM bot
+
+1. It connects only to its `hosts`, and each of them belongs to the platform.
+2. It uses the platform's official interface for bots, and never signs in as a person.
+3. Who somebody is comes from the platform's fixed id, never from a name.
+
+### What is left of a template
+
+A plugin passes the checks with most of a template still in it. Look for it:
+
+```bash
+git grep -nE 'example\.com|your-name|Say what|在这里写|Todoist' FETCH_HEAD -- plugins/<author>/<name>
+```
+
+In a test `example.com` is right. In the manifest, the code and the introduction it is not, and
+`Todoist` is only right in a plugin for Todoist. Look at the icon too: each template has one that
+stands for nothing.
+
+## The risk, and the labels
+
+| Risk   | What the plugin does                                                                                     | Who approves                 |
+| ------ | -------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Low    | It only asks fixed, public addresses                                                                     | One of us                    |
+| Medium | It handles files or addresses that the person gives it, or writes to a service                           | One of us                    |
+| High   | It brings a program, runs commands, reads or writes files of the person by itself, or controls a browser | Two of us, so not yet at all |
+
+The author says the risk, and you decide. Only we can set these labels:
+
+- **`high risk`**: the rules then ask for two approvals of us. As long as `maintainers.json` has
+  one person, such a pull request cannot be merged. Always set it when there is a program in the
+  plugin.
+- **`organization confirmed`**: a first plugin may be in a folder that is not named after its
+  author. Set it when the author has shown that they may speak for the organization, for instance
+  because it says so on its own website or GitHub page.
+- **`keep open`**: it is not closed when nothing happens.
+
+Then approve on the page **Files changed**, with **Review changes**. An approval counts as long as
+the plugin and its `owners.json` stay as they were in that commit. What we open ourselves, from a
+branch of this repository, needs no approval.
+
+## Merge
+
+**Only with this command, never with the button on the web page.** You need
+[`gh`](https://cli.github.com), signed in as an administrator, and `main` as it is now:
+
+```bash
+git switch main
+git pull --ff-only
+pnpm install --frozen-lockfile
+pnpm athena-plugin merge --pr <number> --commit <the commit you read>
+```
+
+It starts the rules once more, waits for that run, compares what they saw with what there is now,
+and merges this one commit. If anything is different, it stops and says what.
+
+The button does none of that, and what the page shows can be wrong:
+
+- Somebody can withdraw an approval after the rules passed. On a pull request from a fork nothing
+  starts them again, and the page still says that they passed.
+- A pull request can take out the workflow that starts the rules, or add a job of its own that is
+  called `rules`.
+- The author can push between your last look and the click.
+
+When it is merged, the release waits for an approval: [publishing.md](publishing.md).
