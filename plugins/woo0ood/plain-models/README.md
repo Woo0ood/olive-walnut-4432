@@ -15,3 +15,4 @@ Use Example AI's models in Athena with your own Example AI API key.
 
 Say what the vendor charges for, whether it trains its models on what is sent, and which countries it serves, with links to where it says so. When you use one of its models, what that job needs, such as your conversation, is sent directly to Example AI.
 
+Nothing is sent before you choose one of its models.
