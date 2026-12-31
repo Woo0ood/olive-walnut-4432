@@ -28,11 +28,20 @@ What this page and [publishing.md](publishing.md) tell you to run starts no plug
 
 ## Before you start its checks
 
-The workflows of a pull request from outside wait until one of us starts them. Look at
-**Files changed** first. When it touches anything outside of `plugins/`, do not start them: the
-rules refuse it anyway, and a changed workflow could do anything with the time of our runners.
+The workflows of a pull request from outside wait until one of us starts them, again after every
+push and after **Update branch**, also when you started the ones before. Look at **Files changed**
+first, each time.
+
+When it touches anything outside of `plugins/`, do not start them. The rules refuse it anyway, and a
+changed workflow could do anything with the time of our runners. It could also cancel a release of
+ours that is running, as soon as you start it, and nothing in our workflows prevents that. If it
+happened, see [publishing.md](publishing.md#when-the-rules-or-a-release-do-not-start-or-are-cancelled).
 
 `run` starts the plugin, so read the code before that too, for what is plainly malicious.
+
+When there is nothing to start, the newest commit may say `[skip ci]`: GitHub then starts neither
+`run` nor the rules. [Our command to merge](#merge) starts the rules itself, but without `run` it
+cannot merge. Press **Update branch**, or ask the author for a new commit without these words.
 
 ## Read the plugin
 

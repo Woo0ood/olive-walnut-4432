@@ -80,7 +80,8 @@ Fill in the four questions of its form. What you contribute is under the
 
 ## What is checked by itself
 
-The checks wait until one of us starts them, each time you push.
+The checks wait until one of us starts them, each time you push. Do not write `[skip ci]` into a
+commit message: GitHub then starts none of them, and we cannot merge it.
 
 - **`rules`** reads your files and runs none of them: who may change what, that only one plugin
   changes, its id and version, dependencies and lockfile, icon and texts, that nothing looks like

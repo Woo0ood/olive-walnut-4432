@@ -129,13 +129,16 @@ Then:
 
 The author can then send a repaired version in a new pull request.
 
-## When the rules or a release do not start
+## When the rules or a release do not start, or are cancelled
 
 - **The rules find the commit in two open pull requests.** Anybody can open one with the newest
   commit of somebody else's, and the rules then fail for both. Close the one that is a copy, block
   the account that opened it, and [merge](review.md#merge) again, which starts the rules once more.
 - **No run of `publish.yml` for a merge.** GitHub may start none when a commit says `[skip ci]`, for
   instance, and anybody can write that into theirs. Start it by hand on `main`.
+- **A run of `publish.yml` was cancelled, and not by us.** A pull request with a workflow of its own
+  can do that once [one of us has started it](review.md#before-you-start-its-checks). Cancel its run
+  first, close the pull request, then start `publish.yml` by hand on `main`.
 
 ## When the list online cannot be read
 
