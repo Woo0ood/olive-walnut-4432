@@ -6,9 +6,8 @@ For the administrators of this repository. What a package and the list look like
 are signed, is in `docs/publishing.md` of [the official plugins](../README.md#the-official-plugins).
 Here there is only `main`, one list and one pair of keys.
 
-**There are no keys yet.** Until they are in `keys.json`, pull requests can be checked and merged,
-and packages can be built. **Sign** stops, so nothing is published. Nothing starts to publish at
-all before the variable `PUBLISH_PLUGINS` is set.
+Nothing starts to publish before the variable `PUBLISH_PLUGINS` is set. Pull requests can be checked
+and merged without it.
 
 ## What a merge does
 
